@@ -2,7 +2,7 @@
 
 想学什么，写一句话。AI 回答你的时候，会一边讲一边把背后的道理画成一张图：有哪几样东西、它们怎么连、背后是哪条规律。看懂了图，你就能自己往下推。
 
-它在你自己的 Mac 上运行，用你自己的 Claude Code。
+它在你自己的电脑上运行：Mac 上用你自己的 Claude Code；Windows 上有自带 Node、用 DeepSeek 接口的打包版（见下面「Windows 版」）。
 
 ![首页：写一句想学的](docs/images/home.png)
 
@@ -16,7 +16,7 @@
 - **哪段没看懂，选中它接着问**。问答挂在旁边的备注里，备注还能展开成一整页，里面再选中再问。
 - **记着你一路是怎么问下来的**。左边的目录、顶上的地图，重点的页可以标颜色。
 - **复述**：想看看自己是不是真懂了，用自己的话讲一遍。AI 把你讲的画出来，和正确的对比，改掉想错的地方。改好的图可以收进首页的「思维模型」。
-- **都在你自己的电脑上**：学习记录存在本机，提问用的是你自己的 Claude Code 登录和额度。
+- **都在你自己的电脑上**：学习记录存在本机，提问用的是你自己的 Claude Code 登录和额度（Windows 打包版用的是你的 DeepSeek API Key）。
 
 ## 安装
 
@@ -42,11 +42,29 @@ curl -fsSL https://raw.githubusercontent.com/Tasihi89/vibe-learning/main/install
 2. 中途出错，照报错的话处理。多半是网络：上 GitHub 或 nodejs.org 要开代理的，请用户打开代理再运行一次。
 3. 跑完，把最后「装好了」那一段原样转告用户。
 
+## Windows 版（自带 Node，用 DeepSeek）
+
+Mac 用户的装法见上面。Windows 上有一个打包版：程序和一个 Windows 版 Node 一起装进压缩包，不用装 Node、不用装 Claude Code，AI 走 DeepSeek 的接口。
+
+**装**：把压缩包整个解压到任意文件夹 → 双击 `setup.bat`（中文名 `安装.bat` 是同一个东西）→ 粘一把 DeepSeek 的 `sk-` API Key（在 https://platform.deepseek.com/api_keys 建）→ 浏览器自己打开。以后双击桌面上的「Vibe Learning」。卸载双击程序目录里的 `卸载.bat`，学习记录留在 `%USERPROFILE%\.vibe-learning\`。
+
+**从哪拿**：仓库的 [Releases](https://github.com/Tasihi89/vibe-learning/releases) 页面有 `Vibe Learning Windows.zip`（约 34 MB，解压后 91 MB）。还没有发布版时可以自己打一个：
+
+```bat
+git clone https://github.com/Tasihi89/vibe-learning
+cd vibe-learning
+node build-win.mjs --node "C:\path\to\node.exe" --zip
+```
+
+打出来的包在 `dist/` 下。`build-win.mjs` 只做三件事：拷运行时真正读得到的那几个文件、把 `node.exe` 和 `win/icon.ico` 装进包、压成 zip。
+
+**和 Mac 版的差别只有两处**：启动方式（自带 `node.exe`，桌面快捷方式指向它，逻辑在 `install-win.mjs`），AI 后端（`serve.mjs` 里覆盖了原来的 `startAgent()`，改成调 DeepSeek 的 HTTP 接口，Key 和模型写在数据目录的 `settings.json`）。页面、回答格式、画图的规矩都是同一套。给使用者的完整说明见 `README-Windows.md`。
+
 ## 怎么用
 
 - **打开**：点桌面上的「Vibe Learning」（「应用程序」里也有，可以拖到程序坞），或者在 Claude Code 里打 `/vibe-learning`。
 - **学**：在首页写一句想学的东西，按回车。有先后的事，图会分几页，点「下一步」往下翻。
-- **追问**：哪一段没看懂，用鼠标选中它，点「问 Claude」。
+- **追问**：哪一段没看懂，用鼠标选中它，点「问 AI」。
 - **复述**：鼠标移到回答上，点右上角的复述图标，用自己的话讲一遍。
 
 ## 要知道的
@@ -54,7 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/Tasihi89/vibe-learning/main/install
 - **花的是你 Claude Code 的额度**。每个回答都用 Opus 认真想，一个回答一般要一两分钟，比平时聊天花得多。
 - **学习记录**存在 `~/.vibe-learning/`，只在你的电脑上。
 - **AI 能碰什么**：能上网查资料；只读得到每个学习项目自己的文件夹；只能往项目的 `files/` 里存东西；不能运行命令。想让它讲你电脑上的代码、软件，在 Claude Code 里说「让 Vibe Learning 能读我电脑上的文件」（会先跟你说清楚风险）。
-- 目前只支持 Mac，页面和回答都是中文。
+- Mac 版和 Windows 打包版都跑在自己的电脑上，页面和回答都是中文。
 
 ## 更新和卸载
 
