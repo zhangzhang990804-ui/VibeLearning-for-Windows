@@ -100,6 +100,7 @@ node build-win.mjs --node "C:\path\to\node.exe" --zip
 - **原作者与来源**：基于 [Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning) 改写（MIT 许可）。整个思路、`answer-spec.md` 里那套回答和画图的规矩、Mac 安装器、页面和服务的绝大部分代码，都是原作者 Tasihi89 写的。`LICENSE` 里保留的就是他的版权声明，没有改。
 - **本仓库加的**：Windows 打包版——自带 Node 运行时、`install-win.mjs` 安装器、桌面快捷方式与卸载、`build-win.mjs` 打包脚本、`win/icon.ico`、`README-Windows.md`；以及把 AI 后端从 Claude Code 换成 DeepSeek 的 HTTP 接口（`serve.mjs` 里覆盖的 `startAgent()`）、若干处文案。
 - **第三方库**：页面用的 marked、DOMPurify、KaTeX 版权归各自作者，协议见 [`vendor/`](vendor/README.md)；Windows 包里自带的 Node 运行时按其自身许可分发（见 `node/LICENSE-node.txt`）。
+
 如果原作者觉得哪里标注得不对，欢迎开 issue 指出来，立刻改。
 
 ## 协议
