@@ -74,8 +74,8 @@ async function open(slug) {
     fs.mkdirSync(ROOT, { recursive: true });
     const log = fs.openSync(LOG_FILE, 'a');
     spawn(process.execPath, [SELF, 'run'], { detached: true, stdio: ['ignore', log, log] }).unref();
-    for (let i = 0; i < 50 && !st; i++) {
-      await sleep(100);
+    for (let i = 0; i < 120 && !st; i++) {
+      await sleep(250);
       st = await status();
     }
     if (!st || st === 'other') {
@@ -84,7 +84,8 @@ async function open(slug) {
     }
   }
   const url = BASE + '/' + (slug ? slug + '/' : '');
-  execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
+  if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
+  else execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
   console.log(`Vibe Learning：${url}`);
 }
 
@@ -505,7 +506,7 @@ function runAgent(opts) {
   run.done.then(() => { set.delete(run); if (!set.size && RUNS.get(opts.cwd) === set) RUNS.delete(opts.cwd); });
   return run;
 }
-function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {} }) {
+function startAgentClaude({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {} }) {
   const env = { ...process.env };
   for (const k of SESSION_ENV) delete env[k];
   const t = CLAUDE_TOOLS[tools];
@@ -616,3 +617,83 @@ function html(res, body) {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
 }
+
+// ===================== DeepSeek 后端（Windows 移植） =====================
+// 覆盖上面的 Claude 版 startAgent：不再用 claude -p，改成调 DeepSeek HTTP API。
+// 配置：数据目录 settings.json 里写 { "deepseekApiKey": "sk-…", "deepseekModel": "deepseek-chat", "deepseekBaseUrl": "https://api.deepseek.com" }
+// 或用环境变量 DEEPSEEK_API_KEY / DEEPSEEK_MODEL / DEEPSEEK_BASE_URL。
+const DS_SYSTEM = '你在学习者自己电脑上的学习页面里当导师。回答格式、规则和材料都在用户消息里，严格照着做。只输出回答内容本身，不要输出任何多余的话、代码块围栏或解释。';
+const DS_DEFAULT_MODEL = 'deepseek-chat';
+const DS_DEFAULT_BASE_URL = 'https://api.deepseek.com';
+function aiConfig() {
+  const s = settings();
+  let baseUrl = process.env.DEEPSEEK_BASE_URL || s.deepseekBaseUrl || DS_DEFAULT_BASE_URL;
+  while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
+  return {
+    apiKey: process.env.DEEPSEEK_API_KEY || s.deepseekApiKey || '',
+    model: process.env.DEEPSEEK_MODEL || s.deepseekModel || DS_DEFAULT_MODEL,
+    baseUrl,
+  };
+}
+function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {} }) {
+  const { apiKey, model, baseUrl } = aiConfig();
+  let text = '';
+  let settle;
+  const done = new Promise((r) => { settle = r; });
+  let over = false;
+  const ac = new AbortController();
+  const finish = (o) => { if (!over) { over = true; settle(o); } };
+  const kill = () => { if (!over) { finish({ error: 'cancelled', text }); ac.abort(); } };
+  if (!apiKey) {
+    finish({ error: 'no_key', message: '还没配置 DeepSeek API Key：在数据目录 settings.json 里写 deepseekApiKey，或设环境变量 DEEPSEEK_API_KEY。', text: '' });
+    return { done, kill };
+  }
+  (async () => {
+    let res;
+    try {
+      res = await fetch(baseUrl + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: DS_SYSTEM }, { role: 'user', content: prompt }], stream: true, max_tokens: 8192 }),
+        signal: ac.signal,
+      });
+    } catch (e) {
+      if (over) return;
+      const msg = e && e.name === 'AbortError' ? '' : String(e && e.message ? e.message : e);
+      finish({ error: msg ? errorCode(msg) : 'cancelled', message: msg.slice(0, 400), text });
+      return;
+    }
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      const msg = res.status + ' ' + body.slice(0, 200);
+      finish({ error: errorCode(msg), message: msg.slice(0, 400), text });
+      return;
+    }
+    const decoder = new TextDecoder();
+    const NL = String.fromCharCode(10);
+    let buf = '';
+    try {
+      for await (const chunk of res.body) {
+        if (over) break;
+        buf += decoder.decode(chunk, { stream: true });
+        const lines = buf.split(NL);
+        buf = lines.pop() || '';
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === '[DONE]') continue;
+          let j;
+          try { j = JSON.parse(data); } catch { continue; }
+          const d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+          if (typeof d === 'string' && d) { text += d; if (!over) onDelta(d); }
+        }
+      }
+      if (!over) finish({ text, model });
+    } catch (e) {
+      if (!over) finish({ error: errorCode(String(e && e.message ? e.message : e)), message: String(e && e.message ? e.message : e).slice(0, 400), text });
+    }
+  })();
+  return { done, kill };
+}
+
