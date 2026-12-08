@@ -93,6 +93,17 @@ node build-win.mjs --node "C:\path\to\node.exe" --zip
 
 页面把问题和这一页的来龙去脉发给本机的小服务，小服务调用你电脑上的 Claude Code，回答边写边传回页面，页面边收边画。回答的格式和画图的规矩在 `answer-spec.md`，设计为什么是现在这样在 `docs/design.md`，改它之前先读 `AGENTS.md`。
 
+## 来源与致谢
+
+这个项目是站在别人肩膀上改的，得说清楚：
+
+- **原作者与来源**：基于 [Tasihi89/vibe-learning](https://github.com/Tasihi89/vibe-learning) 改写（MIT 许可）。整个思路、`answer-spec.md` 里那套回答和画图的规矩、Mac 安装器、页面和服务的绝大部分代码，都是原作者 Tasihi89 写的。`LICENSE` 里保留的就是他的版权声明，没有改。
+- **本仓库加的**：Windows 打包版——自带 Node 运行时、`install-win.mjs` 安装器、桌面快捷方式与卸载、`build-win.mjs` 打包脚本、`win/icon.ico`、`README-Windows.md`；以及把 AI 后端从 Claude Code 换成 DeepSeek 的 HTTP 接口（`serve.mjs` 里覆盖的 `startAgent()`）、若干处文案。
+- **第三方库**：页面用的 marked、DOMPurify、KaTeX 版权归各自作者，协议见 [`vendor/`](vendor/README.md)；Windows 包里自带的 Node 运行时按其自身许可分发（见 `node/LICENSE-node.txt`）。
+- **顺带一提**：GitHub 上还有一个同名的 [xR0am/VibeLearning](https://github.com/xR0am/VibeLearning)，是另一个独立的 AI 学习平台项目（也是 MIT），和本仓库的代码不是一回事，写在这里只是免得重名混淆。
+
+如果原作者觉得哪里标注得不对，欢迎开 issue 指出来，立刻改。
+
 ## 协议
 
 [MIT](LICENSE)。页面用到的开源库（marked、DOMPurify、KaTeX）和它们的协议见 [`vendor/`](vendor/README.md)。

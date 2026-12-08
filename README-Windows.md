@@ -60,3 +60,5 @@
 本体来自 https://github.com/Tasihi89/vibe-learning ，MIT 许可，见随包的 `LICENSE`。
 Windows 移植版只改了启动方式与 AI 后端（DeepSeek 接口），其余逻辑与界面仍是原作者的。
 自带的 Node 运行时按其自身许可分发（见 `node/LICENSE-node.txt`）。
+
+特别感谢原作者 **Tasihi89** 把 [vibe-learning](https://github.com/Tasihi89/vibe-learning) 以 MIT 许可开源——项目的思路、回答与画图的规矩、绝大部分代码都是他写的。这个 Windows 版只改了启动方式和 AI 后端。
